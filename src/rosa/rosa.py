@@ -294,8 +294,11 @@ class ROSA:
         self, robot_prompts: Optional[RobotSystemPrompts] = None
     ) -> ChatPromptTemplate:
         """Create a chat prompt template from the system prompts and robot-specific prompts."""
-        # Start with default system prompts
-        prompts = system_prompts
+        # Copy the module-level defaults; appending robot_prompts below must not
+        # mutate the shared `system_prompts` list. Without the copy, every Agent
+        # built in the same process would accumulate the others' robot-specific
+        # prompts, so one robot could inherit another's identity/constraints (issue #101).
+        prompts = list(system_prompts)
 
         # Add robot-specific prompts if provided
         if robot_prompts:
