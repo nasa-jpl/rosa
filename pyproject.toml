@@ -23,12 +23,18 @@ classifiers = [
 keywords = ["Robotics", "Data Science", "Machine Learning", "Data Engineering", "Data Infrastructure", "Data Analysis"]
 requires-python = ">=3.9, <4"
 dependencies = [
-    "PyYAML==6.0.1",
+    "PyYAML>=6.0.1",
     "python-dotenv>=1.0.1",
-    "langchain~=0.3.23",
-    "langchain-community~=0.3.21",
-    "langchain-core~=0.3.52",
-    "langchain-openai~=0.3.14",
+    # LangChain 0.3 cannot be imported on Python 3.14 and will not be fixed,
+    # so Python 3.14+ (e.g. ROS 2 Lyrical) uses LangChain 1.x.
+    "langchain~=0.3.23; python_version < '3.14'",
+    "langchain-community~=0.3.21; python_version < '3.14'",
+    "langchain-core~=0.3.52; python_version < '3.14'",
+    "langchain-openai~=0.3.14; python_version < '3.14'",
+    "langchain-classic~=1.1; python_version >= '3.14'",
+    "langchain-community~=0.4.2; python_version >= '3.14'",
+    "langchain-core~=1.9; python_version >= '3.14'",
+    "langchain-openai~=1.8; python_version >= '3.14'",
     "pydantic",
     "pyinputplus",
     "azure-identity",
@@ -39,9 +45,20 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-anthropic = ["langchain-anthropic~=0.3.12"]
-ollama = ["langchain-ollama~=0.3.2"]
-all = ["langchain-anthropic~=0.3.12", "langchain-ollama~=0.3.2"]
+anthropic = [
+    "langchain-anthropic~=0.3.12; python_version < '3.14'",
+    "langchain-anthropic~=1.9; python_version >= '3.14'",
+]
+ollama = [
+    "langchain-ollama~=0.3.2; python_version < '3.14'",
+    "langchain-ollama~=1.2; python_version >= '3.14'",
+]
+all = [
+    "langchain-anthropic~=0.3.12; python_version < '3.14'",
+    "langchain-anthropic~=1.9; python_version >= '3.14'",
+    "langchain-ollama~=0.3.2; python_version < '3.14'",
+    "langchain-ollama~=1.2; python_version >= '3.14'",
+]
 
 [project.urls]
 "Homepage" = "https://github.com/nasa-jpl/rosa"

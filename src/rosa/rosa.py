@@ -18,12 +18,16 @@ import logging
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, AsyncIterable, Dict, Literal, Optional, Union
 
-from langchain.agents import AgentExecutor, create_tool_calling_agent
-from langchain.prompts import MessagesPlaceholder
+try:
+    # LangChain 1.x, used on Python 3.14+ (see pyproject.toml)
+    from langchain_classic.agents import AgentExecutor, create_tool_calling_agent
+except ImportError:
+    # LangChain 0.3
+    from langchain.agents import AgentExecutor, create_tool_calling_agent
 from langchain_community.callbacks import get_openai_callback
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, HumanMessage
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_openai import AzureChatOpenAI, ChatOpenAI
 
 if TYPE_CHECKING:

@@ -15,7 +15,7 @@
 import os
 from typing import List, Optional, Literal
 
-from langchain.agents import tool
+from langchain_core.tools import tool
 
 
 def get_allowed_log_directories() -> List[str]:

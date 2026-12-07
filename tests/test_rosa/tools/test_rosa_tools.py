@@ -16,7 +16,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from langchain.agents import tool
+from langchain_core.tools import tool
 
 from src.rosa.tools import ROSATools, inject_blacklist
 
@@ -69,9 +69,10 @@ class TestROSATools(unittest.TestCase):
         self.assertEqual(decorated_tool(), ["item1", "item2"])
 
     def test_blacklist_gets_concatenated(self):
-        decorated_tool = inject_blacklist(["item1", "item2"])(sample_tool)
+        # ROSATools wraps the tool's function, which LangChain calls with keyword arguments.
+        decorated_tool = inject_blacklist(["item1", "item2"])(sample_tool.func)
         self.assertEqual(
-            decorated_tool({"blacklist": ["item3"]}),
+            decorated_tool(blacklist=["item3"]),
             ["item1", "item2", "item3"],
         )
 

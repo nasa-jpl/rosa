@@ -27,7 +27,7 @@ import rospkg
 import rospy
 import rosservice
 import rostopic
-from langchain.agents import tool
+from langchain_core.tools import tool
 
 
 def get_entities(
