@@ -21,7 +21,7 @@ import time
 from typing import List, Optional, Tuple, Union
 
 import yaml
-from langchain.agents import tool
+from langchain_core.tools import tool
 
 # rclpy is optional: when it is available the tools query the ROS2 graph through a shared,
 # long-lived node instead of spawning a ros2 CLI process (and a fresh DDS participant) per call.

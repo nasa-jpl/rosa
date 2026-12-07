@@ -14,8 +14,8 @@
 
 import time
 
-from langchain.agents import tool
-from langchain.globals import set_debug, set_verbose
+from langchain_core.globals import set_debug, set_verbose
+from langchain_core.tools import tool
 
 
 @tool

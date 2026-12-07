@@ -16,7 +16,7 @@ import inspect
 from functools import wraps
 from typing import Literal, List, Optional
 
-from langchain.agents import Tool
+from langchain_core.tools import Tool
 
 
 def inject_blacklist(default_blacklist: List[str]):
