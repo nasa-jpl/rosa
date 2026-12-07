@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+* `from rosa import ROSA` failed on Python 3.14 (e.g. ROS 2 Lyrical on Ubuntu 26.04), because LangChain 0.3 cannot be imported there. Python 3.14+ now installs LangChain 1.x (`langchain-classic`, `langchain-core`, `langchain-community`, `langchain-openai`); earlier Python versions keep LangChain 0.3 (#95)
+* `PyYAML` is no longer pinned to 6.0.1, which has no Python 3.14 wheel (#95)
+
 ## [1.0.11]
 
 ### Security
