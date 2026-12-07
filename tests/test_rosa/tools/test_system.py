@@ -15,7 +15,7 @@
 import time
 import unittest
 
-from langchain.globals import get_debug, get_verbose, set_debug
+from langchain_core.globals import get_debug, get_verbose, set_debug
 
 from src.rosa.tools.system import set_verbosity, set_debugging, wait
 
