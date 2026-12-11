@@ -121,6 +121,40 @@ class TestPromptIsolation(unittest.TestCase):
         self.assertNotIn("Begin Robot-specific System Prompts", text)
         self.assertEqual(system_prompts, self._pristine)
 
+    def test_agent_without_robot_prompts_after_one_with_them(self):
+        # The leak only shows in an Agent built AFTER a leaky one: a fresh
+        # process never sees it. Build an Agent with a robot prompt first, then
+        # a second Agent with none, and prove the second did not inherit the
+        # first's prompt from the shared default.
+        self._make_agent()._get_prompts(
+            RobotSystemPrompts(embodiment_and_persona="I am robot A")
+        )
+
+        text = self._static_text(self._make_agent()._get_prompts(None))
+
+        self.assertNotIn(
+            "I am robot A",
+            text,
+            "later Agent with no robot prompts inherited an earlier Agent's "
+            "prompt - shared mutable default (issue #101)",
+        )
+
+    def test_same_robot_prompts_are_not_repeated_in_later_agents(self):
+        # Reusing the same RobotSystemPrompts across Agents must not stack the
+        # text: with the shared-default bug every later Agent appended another
+        # copy, so the count grew with each Agent built.
+        robot_prompts = RobotSystemPrompts(embodiment_and_persona="I am robot A")
+        self._make_agent()._get_prompts(robot_prompts)
+
+        text = self._static_text(self._make_agent()._get_prompts(robot_prompts))
+
+        self.assertEqual(
+            text.count("I am robot A"),
+            1,
+            "robot prompt appears more than once in a later Agent - shared "
+            "mutable default accumulated copies (issue #101)",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
