@@ -63,6 +63,10 @@ class ROSANode(Node):
         """
         Get the shared node, creating it on first use.
 
+        If a cached node is bound to an rclpy context that is no longer valid
+        (for example after ``rclpy.shutdown()`` followed by ``rclpy.init()``),
+        the stale instance is discarded and a fresh node is created.
+
         :return: The shared node, or None if rclpy is unavailable or the node cannot be created,
                  in which case callers should fall back to the ros2 CLI.
         """
@@ -70,6 +74,11 @@ class ROSANode(Node):
             return None
 
         with cls._lock:
+            # A cached node is bound to the rclpy context that created it. After
+            # rclpy.shutdown() that context is invalid, so drop the stale instance
+            # and create a fresh node (rclpy.init() below if the context was restarted).
+            if cls._instance is not None and not cls._instance.context.ok():
+                cls._instance = None
             if cls._instance is None:
                 try:
                     if not rclpy.ok():

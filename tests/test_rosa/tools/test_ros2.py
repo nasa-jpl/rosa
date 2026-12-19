@@ -510,6 +510,108 @@ class TestROS2TopicPub(unittest.TestCase):
         node.destroy_publisher.assert_called_once_with(publisher)
 
 
+@unittest.skipIf(
+    os.environ.get("ROS_VERSION") == "1",
+    "Skipping ROS2 tests because ROS_VERSION is set to 1",
+)
+class TestROSANodeLifecycle(unittest.TestCase):
+    """Regression tests for ROSANode.get_instance() across rclpy context cycles."""
+
+    def setUp(self):
+        self._previous_instance = ROSANode._instance
+        ROSANode._instance = None
+
+    def tearDown(self):
+        ROSANode._instance = self._previous_instance
+
+    @staticmethod
+    def _fake_node(context_ok=True):
+        node = MagicMock()
+        node.context.ok.return_value = context_ok
+        return node
+
+    def _patched_runtime(self, mock_rclpy, nodes):
+        """Patch rclpy and node construction so get_instance() can run without ROS 2."""
+        remaining = list(nodes)
+
+        def fake_new(cls, *args, **kwargs):
+            return remaining.pop(0)
+
+        return (
+            patch("src.rosa.tools.ros2.HAS_RCLPY", True),
+            patch("src.rosa.tools.ros2.rclpy", mock_rclpy),
+            patch.object(ROSANode, "__new__", side_effect=fake_new),
+        )
+
+    def test_reuses_cached_instance_while_context_ok(self):
+        mock_rclpy = MagicMock()
+        mock_rclpy.ok.return_value = True
+        first = self._fake_node(context_ok=True)
+        patches = self._patched_runtime(mock_rclpy, [first])
+
+        with patches[0], patches[1], patches[2] as mock_new:
+            instance_a = ROSANode.get_instance()
+            instance_b = ROSANode.get_instance()
+
+        self.assertIs(instance_a, first)
+        self.assertIs(instance_b, first)
+        self.assertEqual(mock_new.call_count, 1)
+        mock_rclpy.init.assert_not_called()
+        first.wait_for_discovery.assert_called_once()
+
+    def test_recreates_instance_when_context_becomes_invalid(self):
+        mock_rclpy = MagicMock()
+        mock_rclpy.ok.return_value = True
+        first = self._fake_node(context_ok=True)
+        second = self._fake_node(context_ok=True)
+        patches = self._patched_runtime(mock_rclpy, [first, second])
+
+        with patches[0], patches[1], patches[2] as mock_new:
+            original = ROSANode.get_instance()
+            self.assertIs(original, first)
+
+            # Simulate rclpy.shutdown() followed by rclpy.init(): the cached node
+            # still exists, but its context is no longer valid.
+            first.context.ok.return_value = False
+            mock_rclpy.ok.return_value = False
+
+            def restore_context():
+                mock_rclpy.ok.return_value = True
+
+            mock_rclpy.init.side_effect = restore_context
+
+            recovered = ROSANode.get_instance()
+            reused = ROSANode.get_instance()
+
+        self.assertIs(recovered, second)
+        self.assertIsNot(recovered, original)
+        self.assertIs(reused, second)
+        self.assertEqual(mock_new.call_count, 2)
+        mock_rclpy.init.assert_called_once()
+        second.wait_for_discovery.assert_called_once()
+        self.assertIs(ROSANode._instance, second)
+
+    def test_initializes_rclpy_when_context_is_not_ok(self):
+        mock_rclpy = MagicMock()
+        mock_rclpy.ok.return_value = False
+        node = self._fake_node(context_ok=True)
+        patches = self._patched_runtime(mock_rclpy, [node])
+
+        def restore_context():
+            mock_rclpy.ok.return_value = True
+
+        mock_rclpy.init.side_effect = restore_context
+
+        with patches[0], patches[1], patches[2] as mock_new:
+            instance = ROSANode.get_instance()
+
+        self.assertIs(instance, node)
+        mock_rclpy.init.assert_called_once()
+        mock_new.assert_called_once()
+        node.wait_for_discovery.assert_called_once()
+        self.assertIs(ROSANode._instance, node)
+
+
 if __name__ == "__main__":
     import os
 
