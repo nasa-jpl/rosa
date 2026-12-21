@@ -701,7 +701,7 @@ def roslog_list(min_size: int = 2048, blacklist: Optional[List[str]] = None) -> 
         # Get the size of each log file in KB or MB if it's larger than 1 MB
         log_files = [
             {
-                f.replace(log_dir, ""): (
+                os.path.basename(f): (
                     f"{round(os.path.getsize(f) / 1024, 2)} KB"
                     if os.path.getsize(f) < 1024 * 1024
                     else f"{round(os.path.getsize(f) / (1024 * 1024), 2)} MB"

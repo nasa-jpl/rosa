@@ -242,5 +242,43 @@ class TestReadLog(unittest.TestCase):
         self.assertEqual(result["lines"], ["line 1: INFO: hello"])
 
 
+class TestListedLogPaths(unittest.TestCase):
+
+    def check_listed_logs(self, list_tool, discovery_target):
+        with tempfile.TemporaryDirectory() as log_dir:
+            with open(os.path.join(log_dir, "node.log"), "w") as log_file:
+                log_file.write("INFO: camera ready\n")
+            with patch.dict(os.environ, {"ROS_LOG_DIR": log_dir}):
+                for suffix in ("", os.sep):
+                    directory = log_dir + suffix
+                    with self.subTest(directory=directory), patch(
+                        discovery_target, return_value={"default": directory}
+                    ):
+                        listing = list_tool.invoke({"min_size": 0})
+                        group = listing["logs"][0]
+                        filename = next(iter(group["files"][0]))
+                        self.assertEqual(filename, "node.log")
+                        result = read_log.invoke(
+                            {
+                                "log_file_directory": group["directory"],
+                                "log_filename": filename,
+                            }
+                        )
+                        self.assertEqual(result["lines"], ["line 1: INFO: camera ready"])
+
+    @unittest.skipIf(
+        os.environ.get("ROS_VERSION") == "2", "Skipping ROS1 tests because ROS_VERSION is set to 2"
+    )
+    def test_ros1_listed_logs_can_be_read(self):
+        from src.rosa.tools.ros1 import roslog_list
+
+        self.check_listed_logs(roslog_list, "src.rosa.tools.ros1.get_roslog_directories")
+
+    def test_ros2_listed_logs_can_be_read(self):
+        from src.rosa.tools.ros2 import roslog_list
+
+        self.check_listed_logs(roslog_list, "src.rosa.tools.ros2.ros2_log_directories")
+
+
 if __name__ == "__main__":
     unittest.main()
